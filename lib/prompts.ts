@@ -1,4 +1,4 @@
-import type { AudienceType } from "./nutrition";
+import type { AudienceType } from "./audience";
 import { buildBrandVisualRule, getBrandIntegration, type BrandIntegration } from "./brand-integration";
 
 export type ArtStyleId =
@@ -16,8 +16,6 @@ export type ArtStyleId =
   | "low-poly-3d"
   | "flat-infographic"
   | "pixel-art";
-
-export const ART_STYLE_GROUPS = ["写实摄影", "手绘插画", "立体手作", "平面设计"] as const;
 
 export const DEFAULT_ART_STYLE_ID: ArtStyleId = "natural-light-photography";
 
@@ -38,13 +36,8 @@ export const ART_STYLE_CHOICES: readonly { label: string; styles: readonly { id:
 type ArtStyle = {
   id: ArtStyleId;
   name: string;
-  group: (typeof ART_STYLE_GROUPS)[number];
   description: string;
-  bestFor: string;
 };
-
-// Preserve legacy callers; all modes now use the same general recipe flow.
-export type RecipeMode = "general" | "curious" | "western";
 
 export type RecipePromptItem = {
   id: string;
@@ -77,9 +70,6 @@ export type RecipePromptInput = {
   flexibleDescription: string;
   styleId: ArtStyleId;
   audienceType?: AudienceType;
-  // Kept for legacy callers; covers no longer display nutrition information.
-  showNutritionBadge?: boolean;
-  mode?: RecipeMode;
   brandIntegration?: BrandIntegration;
   sourceCard?: SourceCard;
 };
@@ -95,103 +85,75 @@ export const ART_STYLES: ArtStyle[] = [
   {
     id: "cinematic-surreal-animation",
     name: "日系超现实光影动画风",
-    group: "手绘插画",
     description:
-      "清透的 2D 动画背景美术，通透流体与有层次的明亮光影，色彩鲜明但控制光斑密度；保持二维绘制感，不混用摄影镜头或 3D 模型质感",
-    bestFor: "清爽饮品、冰品、果茶、甜汤、带有透明液体或冰块的菜谱"
+      "清透的 2D 动画背景美术，通透流体与有层次的明亮光影，色彩鲜明但控制光斑密度；保持二维绘制感，不混用摄影镜头或 3D 模型质感"
   },
   {
     id: "hand-drawn-fantasy-animation",
     name: "手绘奇幻动画风",
-    group: "手绘插画",
-    description: "童话绘本式 2D 手绘，粉彩与不透明水粉笔触，温暖配色，柔和轮廓，少量故事感环境；以可见手绘笔触区别于摄影与光影动画，不添加虚构食材",
-    bestFor: "童话感甜品、节日饮品、创意菜"
+    description: "童话绘本式 2D 手绘，粉彩与不透明水粉笔触，温暖配色，柔和轮廓，少量故事感环境；以可见手绘笔触区别于摄影与光影动画，不添加虚构食材"
   },
   {
     id: "chinese-watercolor",
     name: "国风水彩插画风",
-    group: "手绘插画",
-    description: "宣纸肌理，水墨勾线与淡彩湿画晕染，轻透色层与留白构图，东方餐桌美学；保持纸上水彩媒介，不混用油亮摄影材质或立体模型",
-    bestFor: "中式汤品、茶饮、养生粥、传统菜"
+    description: "宣纸肌理，水墨勾线与淡彩湿画晕染，轻透色层与留白构图，东方餐桌美学；保持纸上水彩媒介，不混用油亮摄影材质或立体模型"
   },
   {
     id: "retro-comic",
     name: "复古漫画风",
-    group: "平面设计",
-    description: "粗墨线轮廓，半色调印刷网点，少量高对比专色，漫画式动感构图；保持平面印刷质感，不使用真实摄影或光滑 3D 渲染，主体边界清晰",
-    bestFor: "街头小吃、炸物、辣味料理、重口味菜"
+    description: "粗墨线轮廓，半色调印刷网点，少量高对比专色，漫画式动感构图；保持平面印刷质感，不使用真实摄影或光滑 3D 渲染，主体边界清晰"
   },
   {
     id: "soft-3d-clay",
     name: "轻拟物 3D 黏土风",
-    group: "立体手作",
     description:
-      "哑光软黏土 3D 模型，圆润形体，轻微手工压痕，柔和接触阴影与低饱和糖果色；食物造型可辨认，不混用真实食品表皮、毛毡纤维或镜面塑料",
-    bestFor: "儿童餐、甜品、可爱主题、亲子食谱、节日小点心"
+      "哑光软黏土 3D 模型，圆润形体，轻微手工压痕，柔和接触阴影与低饱和糖果色；食物造型可辨认，不混用真实食品表皮、毛毡纤维或镜面塑料"
   },
   {
     id: "magazine-collage-journal",
     name: "杂志拼贴手账风",
-    group: "平面设计",
     description:
-      "真实食物剪贴与纸片拼贴组合，清晰剪裁边缘，轻微纸层投影，杂志版式和手账式标注；装饰克制，步骤图保持顺序可读，不堆叠无关贴纸",
-    bestFor: "社媒封面、菜谱合集、教程灵感图、打卡内容、步骤概览"
+      "真实食物剪贴与纸片拼贴组合，清晰剪裁边缘，轻微纸层投影，杂志版式和手账式标注；装饰克制，步骤图保持顺序可读，不堆叠无关贴纸"
   },
   {
     id: "commercial-food-photography",
     name: "商业美食摄影风",
-    group: "写实摄影",
-    description: "专业商业食物摄影，受控侧光与柔光，高分辨率真实食材纹理，精致摆盘与适度浅景深；食物主体完整清楚，不使用插画描边或模型材质",
-    bestFor: "菜单商品图、外卖平台、正式菜谱封面"
+    description: "专业商业食物摄影，受控侧光与柔光，高分辨率真实食材纹理，精致摆盘与适度浅景深；食物主体完整清楚，不使用插画描边或模型材质"
   },
   {
     id: "natural-light-photography",
     name: "自然光家常摄影风",
-    group: "写实摄影",
-    description: "窗边柔和自然光，生活化俯拍或平视，真实家常分量与朴素餐具，低对比自然色彩，食物与操作细节清楚；不过度商业修饰，不混用插画或 3D 模型",
-    bestFor: "日常家常菜、早餐、便当、轻食、烘焙记录"
+    description: "窗边柔和自然光，生活化俯拍或平视，真实家常分量与朴素餐具，低对比自然色彩，食物与操作细节清楚；不过度商业修饰，不混用插画或 3D 模型"
   },
   {
     id: "colored-pencil",
     name: "彩铅食谱插画风",
-    group: "手绘插画",
-    description: "纸上彩色铅笔绘制，可见细密排线、叠色与纸纹，柔和色彩，保留食材轮廓和切面细节；不使用水彩晕染、摄影景深或立体渲染",
-    bestFor: "家庭食谱、烘焙、蔬果、亲子料理、温馨早餐"
+    description: "纸上彩色铅笔绘制，可见细密排线、叠色与纸纹，柔和色彩，保留食材轮廓和切面细节；不使用水彩晕染、摄影景深或立体渲染"
   },
   {
     id: "monochrome-line-art",
     name: "黑白线描食谱风",
-    group: "手绘插画",
-    description: "白底黑墨线稿，清晰轮廓与少量排线明暗，食材结构准确，留白充足；仅用黑白灰，不添加彩色填充、摄影纹理或厚重阴影",
-    bestFor: "简洁菜谱、食材清单、步骤教程、可打印食谱"
+    description: "白底黑墨线稿，清晰轮廓与少量排线明暗，食材结构准确，留白充足；仅用黑白灰，不添加彩色填充、摄影纹理或厚重阴影"
   },
   {
     id: "needle-felt",
     name: "羊毛毡手作风",
-    group: "立体手作",
-    description: "以羊毛毡模型表现可识别的食物造型，可见细密短绒纤维与针毡手作纹理，柔和棚拍光和接触阴影；不用光滑黏土或真实食品表皮材质",
-    bestFor: "可爱甜品、亲子食谱、节日点心、童趣料理"
+    description: "以羊毛毡模型表现可识别的食物造型，可见细密短绒纤维与针毡手作纹理，柔和棚拍光和接触阴影；不用光滑黏土或真实食品表皮材质"
   },
   {
     id: "low-poly-3d",
     name: "低多边形 3D 风",
-    group: "立体手作",
-    description: "低多边形 3D 几何建模，清楚可见的平面切面与硬朗转折，简洁色块，正交视角与柔和投影；保留食物识别特征，不使用圆润黏土、毛绒纤维或写实贴图",
-    bestFor: "创意料理、几何甜点、趣味便当、游戏感食谱"
+    description: "低多边形 3D 几何建模，清楚可见的平面切面与硬朗转折，简洁色块，正交视角与柔和投影；保留食物识别特征，不使用圆润黏土、毛绒纤维或写实贴图"
   },
   {
     id: "flat-infographic",
     name: "扁平信息图风",
-    group: "平面设计",
-    description: "二维矢量感扁平图形，有限色板，几何化但可辨认的食物轮廓，清晰网格和独立文字区；不使用渐变、摄影纹理或 3D 阴影，不增加输入以外的数据和标签",
-    bestFor: "步骤教程、轻食搭配、食材比例、清晰易读的菜谱"
+    description: "二维矢量感扁平图形，有限色板，几何化但可辨认的食物轮廓，清晰网格和独立文字区；不使用渐变、摄影纹理或 3D 阴影，不增加输入以外的数据和标签"
   },
   {
     id: "pixel-art",
     name: "复古像素游戏风",
-    group: "平面设计",
-    description: "复古游戏像素美术，可见方形像素网格、阶梯状边缘、有限色板与少量像素抖动；食物造型可辨认，不使用平滑渐变、抗锯齿插画或真实摄影，中文标注独立清晰排版",
-    bestFor: "趣味食谱、创意料理、游戏主题、节日小食"
+    description: "复古游戏像素美术，可见方形像素网格、阶梯状边缘、有限色板与少量像素抖动；食物造型可辨认，不使用平滑渐变、抗锯齿插画或真实摄影，中文标注独立清晰排版"
   }
 ];
 
@@ -246,9 +208,8 @@ function createPromptContext(input: RecipePromptInput): PromptContext {
   };
 }
 
-function getStepGroups(steps: string, stepsPerImage: number | null): string[][] {
+function getStepGroups(steps: string, stepsPerImage: number): string[][] {
   const items = splitRecipeSteps(steps);
-  if (stepsPerImage === null) return [items];
   const size = Number.isFinite(stepsPerImage) ? Math.max(1, Math.min(6, Math.floor(stepsPerImage))) : 4;
   if (items.length === 0) return [[]];
   const groups: string[][] = [];
@@ -258,45 +219,61 @@ function getStepGroups(steps: string, stepsPerImage: number | null): string[][] 
   return groups;
 }
 
+type PlannedImage =
+  | { kind: "cover" | "ingredients" | "steps" | "primary" }
+  | { kind: "step-page"; group: string[]; index: number; total: number }
+  | { kind: "extra"; image: RecipeImageOptions["extraFlexible"][number]; index: number };
+
+function planRecipeImages(steps: string, options?: RecipeImageOptions): PlannedImage[] {
+  const plan: PlannedImage[] = [];
+  if (!options || options.includeCover) plan.push({ kind: "cover" });
+  if (!options || options.includeIngredients) plan.push({ kind: "ingredients" });
+  if (!options || options.includeSteps) {
+    if (options?.stepsPerImage == null) {
+      plan.push({ kind: "steps" });
+    } else {
+      const groups = getStepGroups(steps, options.stepsPerImage);
+      groups.forEach((group, index) => plan.push({ kind: "step-page", group, index: index + 1, total: groups.length }));
+    }
+  }
+  const includePrimary = !options || options.includeFlexible;
+  if (includePrimary && !options?.primarySupplementLast) plan.push({ kind: "primary" });
+  options?.extraFlexible.forEach((image, index) => plan.push({ kind: "extra", image, index: index + 1 }));
+  if (includePrimary && options?.primarySupplementLast) plan.push({ kind: "primary" });
+  return plan;
+}
+
 export function getRecipeImageCount(steps: string, options?: RecipeImageOptions): number {
-  if (!options) return 4;
-  return Number(options.includeCover) + Number(options.includeIngredients)
-    + (options.includeSteps ? getStepGroups(steps, options.stepsPerImage).length : 0)
-    + Number(options.includeFlexible) + options.extraFlexible.length;
+  return planRecipeImages(steps, options).length;
 }
 
 export function generateRecipePromptItems(input: RecipePromptInput, options?: RecipeImageOptions): RecipePromptItem[] {
   if (!input.recipeName.trim() || hasRecipeDetailsInName(input.recipeName)) return [];
   const context = createPromptContext(input);
-  if (!options) {
-    return applyBrandIntegration([
-      { id: "cover", title: "封面 Prompt", content: buildCoverPrompt(context) },
-      { id: "ingredients", title: "食材 Prompt", content: buildIngredientsPrompt(context) },
-      { id: "steps", title: "步骤 Prompt", content: buildStepsPrompt(context) },
-      buildPrimarySupplementPrompt(context, input.sourceCard)
-    ], input);
-  }
-  const items: RecipePromptItem[] = [];
-  if (options.includeCover) items.push({ id: "cover", title: "封面 Prompt", content: buildCoverPrompt(context) });
-  if (options.includeIngredients) items.push({ id: "ingredients", title: "食材 Prompt", content: buildIngredientsPrompt(context) });
-  if (options.includeSteps) {
-    const groups = getStepGroups(input.steps, options.stepsPerImage);
-    groups.forEach((group, index) => {
-      const title = groups.length === 1 ? "步骤 Prompt" : `步骤 ${index + 1}/${groups.length} Prompt`;
-      items.push({
-        id: `steps-${index + 1}`,
-        title,
-        content: buildStepsPrompt({ ...context, steps: group.join("；"), stepCount: group.length, stepPage: { index: index + 1, total: groups.length } })
-      });
-    });
-  }
-  const primary = options.includeFlexible ? buildPrimarySupplementPrompt(context, input.sourceCard) : null;
-  if (primary && !options.primarySupplementLast) items.push(primary);
-  options.extraFlexible.forEach((item, index) => {
-    const title = item.title.trim() || `补充图 ${index + 1}`;
-    items.push({ id: item.id, title: `${title} Prompt`, content: buildFlexiblePrompt({ ...context, flexibleTitle: title, flexibleDescription: normalizeMultilineText(item.description) }) });
+  const items = planRecipeImages(input.steps, options).map((slot): RecipePromptItem => {
+    switch (slot.kind) {
+      case "cover": return { id: "cover", title: "封面 Prompt", content: buildCoverPrompt(context) };
+      case "ingredients": return { id: "ingredients", title: "食材 Prompt", content: buildIngredientsPrompt(context) };
+      case "steps": return { id: "steps", title: "步骤 Prompt", content: buildStepsPrompt(context) };
+      case "primary": return buildPrimarySupplementPrompt(context, input.sourceCard);
+      case "step-page": {
+        const { group, index, total } = slot;
+        return {
+          id: `steps-${index}`,
+          title: total === 1 ? "步骤 Prompt" : `步骤 ${index}/${total} Prompt`,
+          content: buildStepsPrompt({ ...context, steps: group.join("；"), stepCount: group.length, stepPage: { index, total } })
+        };
+      }
+      case "extra": {
+        const { image, index } = slot;
+        const title = image.title.trim() || `补充图 ${index}`;
+        return {
+          id: image.id, title: `${title} Prompt`,
+          content: buildFlexiblePrompt({ ...context, flexibleTitle: title, flexibleDescription: normalizeMultilineText(image.description) })
+        };
+      }
+    }
   });
-  if (primary && options.primarySupplementLast) items.push(primary);
   return applyBrandIntegration(items, input);
 }
 
@@ -338,7 +315,6 @@ export function recommendArtStyle(input: {
   ingredients: string;
   steps: string;
   audienceType?: AudienceType;
-  mode?: RecipeMode;
 }): ArtStyle {
   if (input.audienceType === "baby-food") return getArtStyle("soft-3d-clay");
   if (input.audienceType === "fitness-light-meal") return getArtStyle("commercial-food-photography");
@@ -430,33 +406,6 @@ export function splitRecipeSteps(steps: string): string[] {
     .split(/\r?\n|[；;。]|(?:^|\s+)(?:\d+[.、)）](?!\d)|第[一二三四五六七八九十\d]+步[：:]?)/)
     .map((step) => step.trim())
     .filter(Boolean);
-}
-
-export function recommendFlexibleImage(input: {
-  recipeName: string;
-  ingredients: string;
-  steps: string;
-  mode?: RecipeMode;
-}): { title: string; description: string } | null {
-  if (!input.recipeName.trim() || !input.steps.trim()) return null;
-  const content = `${input.recipeName} ${input.steps}`;
-  if (/(蒸蛋|蛋羹|米糊|辅食|宝宝|果泥|菜泥)/.test(content)) {
-    return { title: "质地展示", description: "展示输入菜谱实际完成后的食物质地与切面，忠于制作步骤中的细腻度和颗粒大小，不额外改变制作方式或添加适龄承诺。" };
-  }
-  if (/(轻食|健身|减脂|沙拉)/.test(content)) {
-    return { title: "装盘分区", description: "将输入食材中的蛋白质来源、蔬菜与主食按实际用量分区摆放，展示成品餐盘结构，不编造比例或添加营养标签。" };
-  }
-  const candidates = [
-    { pattern: /揉面|和面|醒发/, title: "面团状态" },
-    { pattern: /调酱|酱汁|料汁/, title: "酱汁调制" },
-    { pattern: /腌制|腌渍/, title: "腌制过程" },
-    { pattern: /冷藏|凝固|成型/, title: "冷藏成型" }
-  ];
-  for (const candidate of candidates) {
-    const step = splitRecipeSteps(input.steps).find((item) => candidate.pattern.test(item));
-    if (step) return { title: candidate.title, description: `聚焦这个已提供的环节：${step}。展示关键动作与食材状态，保留原有时间和温度，不添加额外食材或步骤。` };
-  }
-  return { title: "成品质地", description: "近距离展示输入菜谱的成品外观、食材层次与摆盘，沿用原有食材和制作结果，不添加额外环节。" };
 }
 
 function buildStepsPrompt(context: PromptContext): string {

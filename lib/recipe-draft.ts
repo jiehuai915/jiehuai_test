@@ -1,5 +1,5 @@
 import type { BrandIntegration } from "./brand-integration";
-import type { AudienceType } from "./nutrition";
+import type { AudienceType } from "./audience";
 import { ART_STYLES, DEFAULT_ART_STYLE_ID, hasRecipeDetailsInName, type ArtStyleId, type RecipeImageOptions, type SourceCard } from "./prompts";
 
 export const DRAFT_KEY = "recipe-prompt-assistant:draft:v1";
@@ -113,6 +113,8 @@ export function parsePastedRecipe(value: string): PastedRecipe | null {
   const sections: Partial<Record<Section, string[]>> = {};
   const lead: string[] = [];
   let section: Section | undefined;
+  let inlineTitle = false;
+  let hasIntro = false;
   for (const rawLine of lines) {
     const line = rawLine.trim();
     const heading = line.replace(/^#{1,6}\s+/, "").replace(/\*\*/g, "").trim();
@@ -121,7 +123,17 @@ export function parsePastedRecipe(value: string): PastedRecipe | null {
     if (next) {
       section = next;
       const payload = match?.[2]?.trim();
+      if (next === "name") {
+        if (sections.name) return null;
+        inlineTitle = Boolean(payload);
+      }
       (sections[next] ??= []).push(...(payload ? [payload] : []));
+    } else if (section === "name" && inlineTitle) {
+      // An intro is only safe to skip if it is prose and the recipe has both sections.
+      if (/^#{1,6}\s/.test(line)
+          || /^(?:[-+*•]\s|\d+[.．、)）](?!\d)|[一二三四五六七八九十]+、|第[一二三四五六七八九十\d]+步)/.test(heading)
+          || hasRecipeDetailsInName(heading)) return null;
+      hasIntro = true;
     } else if (section) {
       (sections[section] ??= []).push(line);
     } else {
@@ -134,7 +146,7 @@ export function parsePastedRecipe(value: string): PastedRecipe | null {
   const ingredients = sections.ingredients?.join("\n").replace(/^[-*•]\s+/gm, "").trim();
   const steps = sections.steps?.join("\n").trim();
   if (nameLines.length !== 1 || (sections.name && lead.length) || !recipeName || hasRecipeDetailsInName(recipeName)
-      || (!ingredients && !steps) || (!sections.name && !(ingredients && steps))) return null;
+      || (!ingredients && !steps) || ((!sections.name || hasIntro) && !(ingredients && steps))) return null;
 
   const tips = sections.tips?.join("\n").trim();
   const attribution = sections.attribution?.join("\n").trim();
