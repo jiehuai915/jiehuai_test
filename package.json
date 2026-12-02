@@ -7,7 +7,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "test": "node tests/run.cjs",
-    "lint": "next lint"
+    "lint": "eslint app lib tests --max-warnings 0"
   },
   "dependencies": {
     "next": "^16.2.4",

@@ -16,7 +16,7 @@ import {
 } from "@/lib/prompts";
 import { createRecipeCopyFile, type RecipeCopyFile } from "@/lib/recipe-copy";
 import type { BrandIntegration } from "@/lib/brand-integration";
-import type { AudienceType } from "@/lib/nutrition";
+import type { AudienceType } from "@/lib/audience";
 import { DRAFT_KEY, TAB_DRAFT_KEY, EMPTY_DRAFT, MAX_EXTRA_IMAGES, isExtraCount, parsePastedRecipe, pasteConflicts, pasteStartsNewRecipe, readDraftWorkspace, type RecipeDraft } from "@/lib/recipe-draft";
 
 const AUDIENCE_OPTIONS: { value: AudienceType; label: string }[] = [
@@ -93,7 +93,7 @@ export default function HomePage() {
     primarySupplementLast: true,
     extraFlexible: extraImages.slice(0, extraCount)
   };
-  const imageCount = getRecipeImageCount(steps, extraCount ? imageOptions : undefined);
+  const imageCount = getRecipeImageCount(steps, imageOptions);
   const recipeNameHasDetails = hasRecipeDetailsInName(recipeName);
   const recoverablePaste = recipeNameHasDetails ? parsePastedRecipe(recipeName) : null;
   const [firstTitle, ...titleLines] = recipeName.trim().split(/\r?\n/);
@@ -106,6 +106,7 @@ export default function HomePage() {
     audienceType === "general" ? "" : AUDIENCE_OPTIONS.find(({ value }) => value === audienceType)?.label,
     brandIntegration.enabled ? "品牌融入" : ""].filter(Boolean).join(" · ");
 
+  /* eslint-disable react-hooks/set-state-in-effect -- Browser storage must be read after hydration; the save status reflects its actual write result. */
   useEffect(() => {
     try {
       const shared = localStorage.getItem(DRAFT_KEY);
@@ -138,6 +139,7 @@ export default function HomePage() {
       setDraftSave("failed");
     }
   }, [draft, undoDraft, restored]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
     if (!feedback) return;
@@ -216,7 +218,7 @@ export default function HomePage() {
     if (sourceCard.enabled && (!sourceCard.attribution.trim() || !sourceCard.excerpt.trim())) {
       return showSubmitError(sourceCard.attribution.trim() ? "sourceExcerpt" : "sourceAttribution", "请填写出处和原文摘录。");
     }
-    const prompts = generateRecipePromptItems(draft, extraCount ? imageOptions : undefined);
+    const prompts = generateRecipePromptItems(draft, imageOptions);
     const copyFile = createRecipeCopyFile(draft);
     if (!copyFile || !prompts.length) return;
 

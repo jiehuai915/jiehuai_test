@@ -3,7 +3,6 @@ import test from "node:test";
 import {
   ART_STYLES,
   ART_STYLE_CHOICES,
-  ART_STYLE_GROUPS,
   generateRecipePromptItems,
   generateRecipePrompts,
   getRecipeImageCount,
@@ -11,7 +10,6 @@ import {
   recommendArtStyle,
   recommendSelectableArtStyle,
   type RecipeImageOptions,
-  type RecipeMode,
   type RecipePromptInput
 } from "../lib/prompts";
 
@@ -39,16 +37,9 @@ function imageOptions(count: number): RecipeImageOptions {
   };
 }
 
-test("14 styles have unique IDs and belong to four populated groups", () => {
+test("14 styles retain unique IDs, including styles stored in older drafts", () => {
   assert.equal(ART_STYLES.length, 14);
   assert.equal(new Set(ART_STYLES.map((style) => style.id)).size, 14);
-  assert.equal(ART_STYLE_GROUPS.length, 4);
-  for (const group of ART_STYLE_GROUPS) {
-    assert.ok(ART_STYLES.some((style) => style.group === group));
-  }
-  for (const style of ART_STYLES) {
-    assert.ok(ART_STYLE_GROUPS.includes(style.group));
-  }
   for (const id of [
     "cinematic-surreal-animation", "hand-drawn-fantasy-animation", "chinese-watercolor",
     "retro-comic", "soft-3d-clay", "magazine-collage-journal", "commercial-food-photography"
@@ -100,14 +91,6 @@ for (const style of ART_STYLES) {
   });
 }
 
-test("legacy mode values all use the general recipe flow", () => {
-  const expected = generateRecipePrompts(recipe);
-  for (const mode of ["general", "curious", "western"] as RecipeMode[]) {
-    assert.deepEqual(generateRecipePrompts({ ...recipe, mode }), expected);
-    assert.equal(recommendArtStyle({ ...recipe, mode }).id, recommendArtStyle(recipe).id);
-  }
-});
-
 test("custom image counts preserve all input steps and unique prompt IDs", () => {
   for (const count of [0, 1, 3, 10, 15]) {
     const options = imageOptions(count);
@@ -115,13 +98,34 @@ test("custom image counts preserve all input steps and unique prompt IDs", () =>
     assert.equal(prompts.length, 4 + count);
     assert.equal(getRecipeImageCount(recipe.steps, options), 4 + count);
     assert.equal(new Set(prompts.map((prompt) => prompt.id)).size, prompts.length);
-    const steps = prompts.find((prompt) => prompt.id === "steps-1")!.content;
+    const steps = prompts.find((prompt) => prompt.id === "steps")!.content;
     for (const step of ["鸡胸肉切块", "15 分钟", "20 分钟", "西兰花焯熟", "鸡蛋煮熟",
       "鸡蛋切开", "藜麦装盘", "放入蔬菜", "放入鸡肉和鸡蛋"]) {
       assert.ok(steps.includes(step));
     }
   }
   assert.equal(generateRecipePromptItems(recipe).length, 4);
+});
+
+test("adding extras preserves the standard pages and keeps the source page last", () => {
+  const input = {
+    ...recipe,
+    sourceCard: { enabled: true, attribution: "测试出处", excerpt: "测试摘录" },
+    brandIntegration: { enabled: true, mode: "product", kind: "cookware", productName: "砂锅", detail: "用于慢煨" }
+  } satisfies RecipePromptInput;
+  const base = generateRecipePromptItems(input);
+  assert.equal(base[2].id, "steps");
+  assert.match(base[2].content, /1\. 鸡胸肉切块/);
+  assert.match(base[2].content, /本次产品：砂锅/);
+
+  for (const count of [0, 1, 100]) {
+    const options = { ...imageOptions(count), primarySupplementLast: true };
+    const prompts = generateRecipePromptItems(input, options);
+    assert.equal(getRecipeImageCount(input.steps, options), prompts.length);
+    assert.equal(prompts.length, 4 + count);
+    assert.deepEqual(prompts.slice(0, 3), base.slice(0, 3));
+    assert.deepEqual(prompts.at(-1), base.at(-1));
+  }
 });
 
 test("covers omit quantities and nutrition data for every style and audience", () => {
@@ -142,9 +146,6 @@ test("covers omit quantities and nutrition data for every style and audience", (
         assert.ok(!prompt.content.includes("估算 / 每100g"));
       }
       assert.equal(generateRecipePrompts(styledInput).cover, prompts[0].content);
-      for (const showNutritionBadge of [true, false]) {
-        assert.deepEqual(generateRecipePromptItems({ ...styledInput, showNutritionBadge }), prompts);
-      }
     }
   }
 });

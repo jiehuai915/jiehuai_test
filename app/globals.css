@@ -330,22 +330,6 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 .primary-button:disabled, .secondary-button:disabled { opacity: 0.5; cursor: default; }
 .recommend-button:disabled { visibility: hidden; }
 
-.nutrition-option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  cursor: pointer;
-}
-
-.nutrition-option input {
-  width: 18px;
-  height: 18px;
-  flex: 0 0 18px;
-  padding: 0;
-  accent-color: var(--action);
-}
-
 .brand-options {
   padding-top: 16px;
   border-top: 1px solid var(--border);

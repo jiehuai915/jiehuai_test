@@ -39,6 +39,49 @@ test("unstructured or ambiguous paste remains untouched, including a partial sou
   });
 });
 
+test("a recipe with an explicit title and intro pastes into the correct fields", () => {
+  const pasted = parsePastedRecipe(`**菜名：陈皮栗子慢煨鸭**
+
+这道很适合「慢炖生活」：鸭皮先煎香，再转小火慢煨。
+最后一掀盖，陈皮香才跟上。
+
+**食材（2 人份）**
+- 鸭腿 2 只
+- 生栗子 150 克
+
+**制作步骤**
+1. 煎香鸭腿。
+2. 小火慢煨，最后放栗子。
+
+**TIPS**
+栗子别一开始就下。`);
+  assert.deepEqual(pasted, {
+    recipeName: "陈皮栗子慢煨鸭", ingredients: "鸭腿 2 只\n生栗子 150 克",
+    steps: "1. 煎香鸭腿。\n2. 小火慢煨，最后放栗子。",
+    flexibleTitle: "制作贴士", flexibleDescription: "栗子别一开始就下。"
+  });
+  const [cover, ingredients, steps] = generateRecipePromptItems({ ...EMPTY_DRAFT, ...pasted });
+  assert.match(cover.content, /「陈皮栗子慢煨鸭」/);
+  assert.doesNotMatch(cover.content, /慢炖生活|150 克|煎香鸭腿/);
+  assert.match(ingredients.content, /生栗子 150 克/);
+  assert.match(steps.content, /1\. 煎香鸭腿/);
+  assert.equal(pasteConflicts({ ...EMPTY_DRAFT, recipeName: "旧菜谱" }, pasted!), true);
+});
+
+test("intro handling does not swallow ambiguous sections or a list of steps", () => {
+  const tail = "\n食材：鸭腿\n制作步骤：煮熟";
+  for (const text of [
+    "陈皮栗子慢煨鸭\n一锅暖暖的鸭肉" + tail,
+    "菜名：陈皮栗子慢煨鸭\n一锅暖暖的鸭肉\n食材：鸭腿",
+    "菜名：陈皮栗子慢煨鸭\n1. 煎鸭腿" + tail,
+    "菜名：陈皮栗子慢煨鸭\n**1. 煎鸭腿**" + tail,
+    "菜名：陈皮栗子慢煨鸭\n## 未识别的栏目" + tail,
+    "菜名：陈皮栗子慢煨鸭\n菜名：另一道菜" + tail
+  ]) {
+    assert.equal(parsePastedRecipe(text), null, text);
+  }
+});
+
 test("paste requires confirmation before replacing existing draft content", () => {
   const draft = { ...EMPTY_DRAFT, recipeName: "米饭", ingredients: "米", steps: "煮熟" };
   assert.equal(pasteConflicts(draft, { recipeName: "米饭", ingredients: "米" }), false);
